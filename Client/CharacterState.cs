@@ -64,6 +64,22 @@ namespace MuOnlineConsole.Client
         public ushort Level { get; set; } = 1;
         public ulong Experience { get; set; } = 0;
         public ulong ExperienceForNextLevel { get; set; } = 1;
+
+        /// <summary>Total accumulated experience required to reach the current level.</summary>
+        public ulong ExperienceForCurrentLevel => (ulong)ExperienceTable.GetTotalExperienceForLevel(Level);
+
+        /// <summary>Experience gained into the current level (current total minus level start).</summary>
+        public ulong ExperienceIntoLevel => Experience > ExperienceForCurrentLevel ? Experience - ExperienceForCurrentLevel : 0;
+
+        /// <summary>Experience needed to go from the current level to the next one.</summary>
+        public ulong ExperienceNeededForCurrentLevel => ExperienceForNextLevel > ExperienceForCurrentLevel
+            ? ExperienceForNextLevel - ExperienceForCurrentLevel
+            : 0;
+
+        /// <summary>Progress within the current level, 0..100.</summary>
+        public double ExperiencePercentage => ExperienceNeededForCurrentLevel > 0
+            ? Math.Min(100.0, (ExperienceIntoLevel / (double)ExperienceNeededForCurrentLevel) * 100.0)
+            : 0;
         public ushort LevelUpPoints { get; set; } = 0;
         public ushort MasterLevel { get; set; } = 0;
         public ulong MasterExperience { get; set; } = 0;
@@ -97,6 +113,121 @@ namespace MuOnlineConsole.Client
         public byte InventoryExpansionState { get; set; } = 0;
         public uint InventoryZen { get; set; } = 0;
 
+        // Trade state
+        public bool TradeActive { get; set; } = false;
+        public string? TradePartner { get; set; }
+        public uint TradePartnerMoney { get; set; } = 0;
+        public uint MyTradeMoney { get; set; } = 0;
+        private readonly ConcurrentDictionary<byte, byte[]> _tradeItems = new();
+        public IReadOnlyDictionary<byte, byte[]> TradeItems => new ReadOnlyDictionary<byte, byte[]>(_tradeItems.ToDictionary(kv => kv.Key, kv => kv.Value));
+
+        // Party
+        public sealed class PartyMemberInfo
+        {
+            public string Name { get; init; } = string.Empty;
+            public byte Index { get; init; }
+            public byte MapId { get; init; }
+            public byte X { get; init; }
+            public byte Y { get; init; }
+            public uint Health { get; init; }
+            public uint MaximumHealth { get; init; }
+        }
+
+        private readonly ConcurrentDictionary<string, PartyMemberInfo> _partyMembers = new(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyCollection<PartyMemberInfo> PartyMembers => _partyMembers.Values.ToList();
+        public bool IsPartyMember(string name) => !string.IsNullOrEmpty(name) && _partyMembers.ContainsKey(name);
+
+        public void SetPartyMembers(IEnumerable<PartyMemberInfo> members)
+        {
+            _partyMembers.Clear();
+            foreach (var m in members)
+            {
+                if (!string.IsNullOrWhiteSpace(m.Name)) _partyMembers[m.Name] = m;
+            }
+        }
+
+        public void ClearParty() => _partyMembers.Clear();
+
+        // Pending item moves, so the inventory can be updated from the server confirmations.
+        public sealed record PendingItemMove(byte FromStorage, byte FromSlot, byte ToStorage, byte ToSlot);
+
+        private readonly System.Collections.Concurrent.ConcurrentQueue<PendingItemMove> _pendingItemMoves = new();
+        public void EnqueueItemMove(PendingItemMove move) => _pendingItemMoves.Enqueue(move);
+
+        /// <summary>Applies a confirmed item move to the local inventory state.</summary>
+        public void ApplyItemMoved(byte targetStorage, byte targetSlot, byte[] itemData)
+        {
+            PendingItemMove? move = null;
+            while (_pendingItemMoves.TryDequeue(out var candidate))
+            {
+                move = candidate;
+                break;
+            }
+
+            if (move != null)
+            {
+                switch (move.FromStorage)
+                {
+                    case 0: RemoveInventoryItem(move.FromSlot); break;
+                    case 2: RemoveVaultItem(move.FromSlot); break;
+                }
+            }
+
+            switch (targetStorage)
+            {
+                case 0: AddOrUpdateInventoryItem(targetSlot, itemData); break;
+                case 2: AddVaultItem(targetSlot, itemData); break;
+            }
+        }
+
+        public void ApplyItemMoveFailed()
+        {
+            _pendingItemMoves.TryDequeue(out _);
+        }
+
+        // Open NPC store (merchant) contents
+        public byte StoreWindowType { get; set; } = 0;
+        private readonly ConcurrentDictionary<byte, byte[]> _storeItems = new();
+        public IReadOnlyDictionary<byte, byte[]> StoreItems => new ReadOnlyDictionary<byte, byte[]>(_storeItems.ToDictionary(kv => kv.Key, kv => kv.Value));
+        public void ClearStore() => _storeItems.Clear();
+        public void AddStoreItem(byte slot, byte[] itemData) => _storeItems[slot] = itemData;
+
+        // NPC interaction state (shop / vault / chaos machine / lahap)
+        public bool StoreOpen { get; set; }
+        public byte NpcWindowType { get; set; }
+        public string? NpcWindowName { get; set; }
+        public bool IsVaultWindow => NpcWindowType == 2;
+        public bool IsChaosMachineWindow => NpcWindowType == 3;
+        public bool IsLahapWindow => NpcWindowType == 9;
+
+        // Vault contents
+        private readonly ConcurrentDictionary<byte, byte[]> _vaultItems = new();
+        public IReadOnlyDictionary<byte, byte[]> VaultItems => new ReadOnlyDictionary<byte, byte[]>(_vaultItems.ToDictionary(kv => kv.Key, kv => kv.Value));
+        public bool VaultLoaded { get; set; }
+        public void ClearVault() { _vaultItems.Clear(); VaultLoaded = false; }
+        public void AddVaultItem(byte slot, byte[] itemData) => _vaultItems[slot] = itemData;
+        public void RemoveVaultItem(byte slot) => _vaultItems.TryRemove(slot, out _);
+        public uint VaultZen { get; set; }
+
+        public void CloseNpcWindow()
+        {
+            StoreOpen = false;
+            NpcWindowType = 0xFF;
+            NpcWindowName = null;
+            _storeItems.Clear();
+        }
+
+        public void AddOrUpdateTradeItem(byte slot, byte[] itemData) => _tradeItems[slot] = itemData;
+        public void RemoveTradeItem(byte slot) => _tradeItems.TryRemove(slot, out _);
+        public void ClearTrade()
+        {
+            TradeActive = false;
+            TradePartner = null;
+            TradePartnerMoney = 0;
+            MyTradeMoney = 0;
+            _tradeItems.Clear();
+        }
+
         // Constants for Item Data Parsing (based on ItemSerializer.cs, Season 6 assumed)
         private const byte LuckFlagBit = 4;
         private const byte SkillFlagBit = 128;
@@ -123,6 +254,9 @@ namespace MuOnlineConsole.Client
 
         // --- Update Methods ---
 
+        /// <summary>Raised whenever the server reports a new position for our character.</summary>
+        public event Action<byte, byte>? PositionUpdated;
+
         /// <summary>
         /// Updates the character's position coordinates.
         /// </summary>
@@ -131,6 +265,7 @@ namespace MuOnlineConsole.Client
             PositionX = x;
             PositionY = y;
             _logger.LogDebug("Character position updated to X: {X}, Y: {Y}", x, y);
+            PositionUpdated?.Invoke(x, y);
         }
 
         /// <summary>
@@ -293,7 +428,7 @@ namespace MuOnlineConsole.Client
         public void AddOrUpdateInventoryItem(byte slot, byte[] itemData)
         {
             _inventoryItems[slot] = itemData;
-            string itemName = ItemDatabase.GetItemName(itemData) ?? "Unknown Item";
+            string itemName = GetItemName(itemData);
             _logger.LogDebug("Inventory item added/updated at slot {Slot}: {ItemName}", slot, itemName);
         }
 
@@ -402,7 +537,7 @@ namespace MuOnlineConsole.Client
                 {
                     byte slot = kvp.Key;
                     byte[] itemData = kvp.Value;
-                    string itemName = ItemDatabase.GetItemName(itemData) ?? "Unknown Item";
+                    string itemName = GetItemName(itemData);
                     string itemDetails = ParseItemDetails(itemData);
                     sb.AppendLine($"  Slot {slot,3}: {itemName}{itemDetails}");
                 }
@@ -427,12 +562,12 @@ namespace MuOnlineConsole.Client
             if (MasterLevel > 0)
             {
                 stats.Add(new KeyValuePair<string, string>("Master Level", $"{MasterLevel} ({MasterLevelUpPoints} Points)"));
-                stats.Add(new KeyValuePair<string, string>("Exp", $"{Experience:N0} / {ExperienceForNextLevel:N0}"));
+                stats.Add(new KeyValuePair<string, string>("Exp", $"{ExperienceIntoLevel:N0} / {ExperienceNeededForCurrentLevel:N0}"));
                 stats.Add(new KeyValuePair<string, string>("M.Exp", $"{MasterExperience:N0} / {MasterExperienceForNextLevel:N0}"));
             }
             else
             {
-                stats.Add(new KeyValuePair<string, string>("Exp", $"{Experience:N0} / {ExperienceForNextLevel:N0}"));
+                stats.Add(new KeyValuePair<string, string>("Exp", $"{ExperienceIntoLevel:N0} / {ExperienceNeededForCurrentLevel:N0}"));
             }
 
             stats.Add(new KeyValuePair<string, string>("Map", $"{MapDatabase.GetMapName(MapId)} ({MapId})"));
@@ -467,7 +602,7 @@ namespace MuOnlineConsole.Client
             {
                 sb.AppendLine($"  Master Level: {MasterLevel} ({MasterLevelUpPoints} Points)");
             }
-            sb.AppendLine($"  Exp: {Experience:N0} / {ExperienceForNextLevel:N0}");
+            sb.AppendLine($"  Exp: {ExperienceIntoLevel:N0} / {ExperienceNeededForCurrentLevel:N0} ({ExperiencePercentage:F1}%) [total {Experience:N0}]");
             if (MasterLevel > 0)
             {
                 sb.AppendLine($"  M.Exp: {MasterExperience:N0} / {MasterExperienceForNextLevel:N0}");
@@ -502,9 +637,58 @@ namespace MuOnlineConsole.Client
         /// </summary>
         public string FormatInventoryItem(byte slot, byte[] itemData)
         {
-            string itemName = ItemDatabase.GetItemName(itemData) ?? "Unknown Item";
+            string itemName = GetItemName(itemData);
             string itemDetails = ParseItemDetails(itemData);
             return $"Slot {slot,3}: {itemName}{itemDetails}";
+        }
+
+        /// <summary>
+        /// Gets the display name of an item from its raw data.
+        /// </summary>
+        public string GetItemName(byte[] itemData)
+        {
+            var catalog = ItemCatalog.Get(itemData);
+            if (catalog != null) return catalog.Name;
+
+            var name = ItemDatabase.GetItemName(itemData);
+            if (name != null) return name;
+            if (itemData.Length >= 6)
+            {
+                byte group = (byte)(itemData[5] >> 4);
+                return $"Item g{group} #{itemData[0]}";
+            }
+            return "Unknown Item";
+        }
+
+        /// <summary>
+        /// Gets the displayable details (level, options, luck, skill) of an item from its raw data.
+        /// </summary>
+        public string GetItemDetails(byte[] itemData) => ParseItemDetails(itemData);
+
+        /// <summary>
+        /// Compact detail line for the inventory cell: damage/defense, hands and item level.
+        /// </summary>
+        public string GetShortDetails(byte[] itemData)
+        {
+            if (itemData == null || itemData.Length < 3) return string.Empty;
+
+            var parts = new List<string>();
+            var catalog = ItemCatalog.Get(itemData);
+            if (catalog != null)
+            {
+                if (catalog.MaxDamage > 0) parts.Add($"{catalog.MinDamage}-{catalog.MaxDamage}");
+                else if (catalog.Defense > 0) parts.Add($"DEF {catalog.Defense}");
+
+                if (catalog.TwoHanded != 0) parts.Add("2H");
+            }
+
+            byte optionLevelByte = itemData[1];
+            int level = (optionLevelByte & LevelMask) >> LevelShift;
+            if (level > 0) parts.Add($"+{level}");
+            if ((optionLevelByte & LuckFlagBit) != 0) parts.Add("Luck");
+            if ((optionLevelByte & SkillFlagBit) != 0) parts.Add("Skill");
+
+            return string.Join(" ", parts);
         }
 
         /// <summary>
@@ -624,6 +808,25 @@ namespace MuOnlineConsole.Client
                     }
                 }
                 if (sockets.Any()) details.Append($" +Socket({string.Join(",", sockets)})");
+            }
+
+            // Base combat stats (damage / defense / requirements)
+            var catalog = ItemCatalog.Get(itemData);
+            if (catalog != null)
+            {
+                if (catalog.MaxDamage > 0)
+                {
+                    details.Append($" DMG {catalog.MinDamage}-{catalog.MaxDamage}");
+                    details.Append(catalog.TwoHanded != 0 ? " (2H)" : " (1H)");
+                }
+                if (catalog.Defense > 0) details.Append($" DEF {catalog.Defense}");
+                if (catalog.Skill > 0) details.Append($" Skill {catalog.Skill}");
+
+                var requirements = new List<string>();
+                if (catalog.RequiredLevel > 0) requirements.Add($"Lv{catalog.RequiredLevel}");
+                if (catalog.RequiredStrength > 0) requirements.Add($"Str{catalog.RequiredStrength}");
+                if (catalog.RequiredDexterity > 0) requirements.Add($"Agi{catalog.RequiredDexterity}");
+                if (requirements.Count > 0) details.Append($" [Req {string.Join(" ", requirements)}]");
             }
 
             // Durability

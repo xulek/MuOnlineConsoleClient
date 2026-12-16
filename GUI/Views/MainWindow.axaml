@@ -238,7 +238,7 @@
                     CornerRadius="8"
                     BoxShadow="inset 0 0 15 #10000000"
                     Margin="15,15,8,15">
-                <TabControl TabStripPlacement="Top">
+                <TabControl x:Name="MainTabs" TabStripPlacement="Top">
                     <!-- Improved TabControl Styling -->
                     <TabControl.Styles>
                         <Style Selector="TabControl">
@@ -247,7 +247,8 @@
                         </Style>
                         <Style Selector="TabItem">
                             <Setter Property="FontWeight" Value="Medium"/>
-                            <Setter Property="Padding" Value="18,10"/>
+                            <Setter Property="FontSize" Value="12"/>
+                            <Setter Property="Padding" Value="9,8"/>
                             <Setter Property="Margin" Value="0,0,2,0"/>
                             <Setter Property="Foreground" Value="{StaticResource ThemeLightBrush}"/>
                             <Setter Property="Background" Value="Transparent"/>
@@ -342,34 +343,59 @@
                                 <TextBlock Text="Scope"/>
                             </StackPanel>
                         </TabItem.Header>
-                        <Border Background="#22000000" 
-                                CornerRadius="8" 
-                                BoxShadow="inset 0 0 10 #10000000" 
-                                Margin="5">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                                <ItemsControl ItemsSource="{Binding ScopeItems}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Classes="ListItemStyle"
-                                                    Background="#25FFFFFF">
-                                                <Grid ColumnDefinitions="100,*">
-                                                    <Border Grid.Column="0" 
-                                                            Width="3" 
-                                                            Height="15" 
-                                                            CornerRadius="1.5" 
-                                                            Background="{StaticResource ThemeAccentBrush}" 
-                                                            Margin="0,0,10,0"/>
-                                                    <TextBlock Grid.Column="1" 
-                                                               Text="{Binding}" 
-                                                               TextWrapping="Wrap" 
-                                                               Foreground="{StaticResource ThemeLightBrush}"/>
-                                                </Grid>
-                                            </Border>
+                        <Grid Margin="5" RowDefinitions="Auto,*">
+                            <Border Grid.Row="0"
+                                    BorderBrush="{StaticResource ThemePrimaryBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="5,5,5,10"
+                                    Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button Content="Ir / Interactuar" Command="{Binding ScopeInteractCommand}" Theme="{StaticResource GameActionButton}" Padding="10,5"/>
+                                    <Button Content="Atacar" Command="{Binding ScopeAttackCommand}" Theme="{StaticResource SecondaryButton}" Padding="10,5"/>
+                                    <Button Content="Levantar" Command="{Binding ScopePickupCommand}" Theme="{StaticResource SecondaryButton}" Padding="10,5"/>
+                                    <Button Content="Hablar" Command="{Binding ScopeTalkCommand}" Theme="{StaticResource SecondaryButton}" Padding="10,5"/>
+                                    <TextBlock Text="Seleccioná un objeto del mapa o de la lista y usá una acción." VerticalAlignment="Center" FontSize="11" Foreground="#99FFFFFF"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Row="1"
+                                    Background="#22000000"
+                                    CornerRadius="8"
+                                    BoxShadow="inset 0 0 10 #10000000">
+                                <ListBox x:Name="ScopeListBox"
+                                         ItemsSource="{Binding ScopeList}"
+                                         SelectedItem="{Binding SelectedScopeItem}"
+                                         Background="Transparent"
+                                         Padding="8">
+                                    <ListBox.Styles>
+                                        <Style Selector="ListBoxItem">
+                                            <Setter Property="Padding" Value="10,6"/>
+                                            <Setter Property="Margin" Value="0,2"/>
+                                            <Setter Property="Background" Value="#18FFFFFF"/>
+                                            <Setter Property="CornerRadius" Value="6"/>
+                                        </Style>
+                                        <Style Selector="ListBoxItem:pointerover">
+                                            <Setter Property="Background" Value="#30FFFFFF"/>
+                                        </Style>
+                                        <Style Selector="ListBoxItem:selected">
+                                            <Setter Property="Background" Value="#404F6BED"/>
+                                        </Style>
+                                    </ListBox.Styles>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:ScopeItemViewModel">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                    <TextBlock Text="{Binding Display}" Foreground="{StaticResource ThemeLightBrush}" FontWeight="Medium"/>
+                                                    <TextBlock Text="{Binding Position}" Foreground="#99FFFFFF" FontSize="11"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Kind}" Foreground="{StaticResource ThemeAccentBrush}" FontSize="11" VerticalAlignment="Center"/>
+                                            </Grid>
                                         </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Border>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </Grid>
                     </TabItem>
 
                     <!-- Inventory Tab with improved styling -->
@@ -392,9 +418,12 @@
                                                Text="Items" 
                                                FontWeight="SemiBold" 
                                                Foreground="{StaticResource ThemeLightBrush}"/>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                                        <Button Content="Sort" Theme="{StaticResource SecondaryButton}" Padding="8,4"/>
-                                        <Button Content="Refresh" Theme="{StaticResource SecondaryButton}" Padding="8,4"/>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="Zoom" VerticalAlignment="Center" Foreground="{StaticResource ThemeLightBrush}" FontSize="11"/>
+                                        <Button Content="-" Command="{Binding ZoomInventoryOutCommand}" Theme="{StaticResource SecondaryButton}" Padding="8,2"/>
+                                        <TextBlock Text="{Binding InventoryScaleDisplay}" Width="42" TextAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource ThemeAccentBrush}" FontSize="11"/>
+                                        <Button Content="+" Command="{Binding ZoomInventoryInCommand}" Theme="{StaticResource SecondaryButton}" Padding="8,2"/>
+                                        <Button Content="100%" Command="{Binding ResetInventoryZoomCommand}" Theme="{StaticResource SecondaryButton}" Padding="8,2"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -404,40 +433,146 @@
                                     CornerRadius="8" 
                                     BoxShadow="inset 0 0 10 #10000000">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                                    <ItemsControl ItemsSource="{Binding InventoryItems}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Classes="ListItemStyle" Background="#25FFFFFF">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto">
-                                                        <!-- <Border Grid.Column="0" 
-                                                                Width="40" 
-                                                                Height="40" 
-                                                                Background="#30FFFFFF" 
-                                                                CornerRadius="4" 
-                                                                Margin="0,0,10,0">
-                                                            <Rectangle Width="24" 
-                                                                       Height="24" 
-                                                                       Fill="{StaticResource ThemeAccentBrush}" 
-                                                                       HorizontalAlignment="Center" 
-                                                                       VerticalAlignment="Center"/>
-                                                        </Border> -->
-                                                        
-                                                        <TextBlock Grid.Column="1" 
-                                                                   Text="{Binding}" 
-                                                                   TextWrapping="NoWrap" 
-                                                                   VerticalAlignment="Center"
-                                                                   Foreground="{StaticResource ThemeLightBrush}"/>
-                                                        
-                                                        <!-- <Button Grid.Column="2" 
-                                                                Content="Use" 
-                                                                Theme="{StaticResource SecondaryButton}" 
-                                                                Padding="8,4"
-                                                                Margin="0,0,5,0"/> -->
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding InventorySummary}" Foreground="{StaticResource ThemeAccentBrush}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Equipped" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}"/>
+                                        <ItemsControl x:Name="EquippedGrid" ItemsSource="{Binding EquippedSlots}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="6"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:InventorySlotViewModel">
+                                                    <Border Width="62" Height="54"
+                                                            Margin="2"
+                                                            PointerPressed="OnEquippedItemPointerPressed"
+                                                            PointerMoved="OnItemPointerMoved"
+                                                            PointerReleased="OnItemPointerReleased"
+                                                            Background="{Binding Background}"
+                                                            BorderBrush="#224FA3FF"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            ToolTip.Tip="{Binding ToolTip}">
+                                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="1">
+                                                            <Image Source="{Binding IconImage}" Width="22" Height="22" Stretch="Uniform" IsHitTestVisible="False"/>
+                                                            <TextBlock Text="{Binding SlotLabel}" FontSize="8" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="9" MaxWidth="58" TextAlignment="Center" TextWrapping="Wrap" Foreground="{Binding Foreground}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="Inventory" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}"/>
+                                        <LayoutTransformControl x:Name="InventoryZoomHost" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <LayoutTransformControl.LayoutTransform>
+                                                <ScaleTransform ScaleX="{Binding InventoryScale}" ScaleY="{Binding InventoryScale}"/>
+                                            </LayoutTransformControl.LayoutTransform>
+                                        <Border Width="{Binding InventoryGridWidth}" Height="{Binding InventoryGridHeight}"
+                                                Background="#0AFFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4">
+                                            <Canvas x:Name="InventoryCanvas" Width="{Binding InventoryGridWidth}" Height="{Binding InventoryGridHeight}"
+                                                    Background="{Binding InventoryGridBrush}">
+                                                <ItemsControl ItemsSource="{Binding InventorySlots}"
+                                                              Width="{Binding InventoryGridWidth}"
+                                                              Height="{Binding InventoryGridHeight}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.Styles>
+                                                        <Style Selector="ItemsControl > ContentPresenter">
+                                                            <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                            <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                                        </Style>
+                                                    </ItemsControl.Styles>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="vm:InventorySlotViewModel">
+                                                            <Border Width="{Binding Width}" Height="{Binding Height}"
+                                                                    Margin="2"
+                                                                    PointerPressed="OnInventoryItemPointerPressed"
+                                                                    PointerMoved="OnItemPointerMoved"
+                                                                    PointerReleased="OnItemPointerReleased"
+                                                                    Opacity="{Binding ItemOpacity}"
+                                                                    ZIndex="100"
+                                                                    Background="{Binding Background}"
+                                                                    BorderBrush="{Binding BorderBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="4"
+                                                                    ToolTip.Tip="{Binding ToolTip}">
+                                                                <Border.RenderTransform>
+                                                                    <TranslateTransform X="{Binding DragOffsetX}" Y="{Binding DragOffsetY}"/>
+                                                                </Border.RenderTransform>
+                                                                <Grid>
+                                                                    <Image Source="{Binding IconImage}" Margin="3" Stretch="Uniform" IsHitTestVisible="False" Opacity="0.95"/>
+                                                                    <Border VerticalAlignment="Bottom" Background="#B3000000" CornerRadius="0,0,4,4" IsHitTestVisible="False">
+                                                                        <StackPanel Spacing="0" Margin="2,1">
+                                                                            <TextBlock Text="{Binding Name}"
+                                                                                       FontSize="8"
+                                                                                       TextAlignment="Center"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Foreground="{Binding Foreground}"/>
+                                                                            <TextBlock Text="{Binding LevelText}"
+                                                                                       FontSize="7"
+                                                                                       TextAlignment="Center"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Foreground="#FFD24A"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Canvas>
+                                        </Border>
+                                        </LayoutTransformControl>
+
+                                        <TextBlock Text="{Binding VaultSummary}" FontWeight="SemiBold" Foreground="{StaticResource ThemeAccentBrush}" Margin="0,8,0,4"/>
+                                        <LayoutTransformControl x:Name="VaultZoomHost" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <LayoutTransformControl.LayoutTransform>
+                                                <ScaleTransform ScaleX="{Binding InventoryScale}" ScaleY="{Binding InventoryScale}"/>
+                                            </LayoutTransformControl.LayoutTransform>
+                                            <Border Width="{Binding VaultGridWidth}" Height="{Binding VaultGridHeight}"
+                                                    Background="#0AFFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4">
+                                                <Canvas x:Name="VaultCanvas"
+                                                        Width="{Binding VaultGridWidth}"
+                                                        Height="{Binding VaultGridHeight}"
+                                                        Background="{Binding InventoryGridBrush}">
+                                                    <ItemsControl ItemsSource="{Binding VaultSlots}"
+                                                                  Width="{Binding VaultGridWidth}"
+                                                                  Height="{Binding VaultGridHeight}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.Styles>
+                                                            <Style Selector="ItemsControl > ContentPresenter">
+                                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                                <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                                            </Style>
+                                                        </ItemsControl.Styles>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="vm:VaultItemViewModel">
+                                                                <Border Width="{Binding Width}" Height="{Binding Height}"
+                                                                        Margin="2"
+                                                                        PointerPressed="OnVaultItemPointerPressed"
+                                                                        Background="#332B5270"
+                                                                        BorderBrush="#664FA3FF"
+                                                                        BorderThickness="1"
+                                                                        CornerRadius="4"
+                                                                        ToolTip.Tip="{Binding ToolTip}">
+                                                                    <Grid>
+                                                                        <Image Source="{Binding Icon}" Margin="3" Stretch="Uniform" IsHitTestVisible="False" Opacity="0.95"/>
+                                                                        <Border VerticalAlignment="Bottom" Background="#B3000000" CornerRadius="0,0,4,4" IsHitTestVisible="False">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="8" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ThemeLightBrush}" Margin="2,1"/>
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Canvas>
+                                            </Border>
+                                        </LayoutTransformControl>
+                                    </StackPanel>
                                 </ScrollViewer>
                             </Border>
                         </Grid>
@@ -595,26 +730,80 @@
                             BorderThickness="0,0,0,1"
                             Padding="5,5,5,10"
                             Margin="0,0,0,10">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                            <Button Grid.Column="0" 
-                                    Theme="{StaticResource GameActionButton}"
-                                    Command="{Binding ZoomInMapCommand}"
-                                    Padding="10,5">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="12" Height="12"/>
-                                    <TextBlock Text="Zoom In"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Grid.Column="1" 
-                                    Theme="{StaticResource GameActionButton}"
-                                    Command="{Binding ZoomOutMapCommand}"
-                                    Margin="8,0,0,0"
-                                    Padding="10,5">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <PathIcon Data="M19,13H5V11H19V13Z" Width="12" Height="12"/>
-                                    <TextBlock Text="Zoom Out"/>
-                                </StackPanel>
-                            </Button>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Theme="{StaticResource GameActionButton}"
+                                        Command="{Binding ZoomInMapCommand}"
+                                        Padding="10,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="12" Height="12"/>
+                                        <TextBlock Text="Zoom In"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Theme="{StaticResource GameActionButton}"
+                                        Command="{Binding ZoomOutMapCommand}"
+                                        Padding="10,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <PathIcon Data="M19,13H5V11H19V13Z" Width="12" Height="12"/>
+                                        <TextBlock Text="Zoom Out"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Theme="{StaticResource SecondaryButton}"
+                                        Command="{Binding ResetMapZoomCommand}"
+                                        Padding="10,5"
+                                        Content="Ajustar"/>
+                                <ToggleButton IsChecked="{Binding EraserMode, Mode=TwoWay}"
+                                              Theme="{StaticResource SecondaryButton}"
+                                              Padding="10,5"
+                                              Content="Goma"
+                                              ToolTip.Tip="Click o arrastrá en el mapa para borrar una detección naranja. Al volver a caminar se detecta de nuevo."/>
+                                <Button Theme="{StaticResource SecondaryButton}"
+                                        Padding="10,5"
+                                        Content="Centrar"
+                                        Click="OnCenterMapClick"
+                                        ToolTip.Tip="Centra el mapa en el personaje (una vez)."/>
+                                <ToggleButton Theme="{StaticResource SecondaryButton}"
+                                              Padding="10,5"
+                                              Content="Seguir"
+                                              IsChecked="{Binding FollowMapPlayer, Mode=TwoWay}"
+                                              Click="OnFollowToggleClick"
+                                              ToolTip.Tip="Autocentrar el mapa en el personaje mientras camina. Se apaga al panear a mano."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="Skill:" VerticalAlignment="Center" Foreground="{StaticResource ThemeLightBrush}" FontSize="11"/>
+                                <ComboBox Width="170" Height="30"
+                                          ItemsSource="{Binding SkillOptions}"
+                                          SelectedItem="{Binding SelectedSkillOption}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:SkillOptionViewModel">
+                                            <TextBlock Text="{Binding Display}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="⏹ Parar" Padding="10,4"
+                                        Command="{Binding StopAllCommand}"
+                                        Background="#B03A3A" Foreground="White"
+                                        CornerRadius="4"/>
+                                <ToggleButton Content="Paredes" Padding="8,4"
+                                              IsChecked="{Binding ShowWalls, Mode=OneWay}"
+                                              Command="{Binding ToggleWallsCommand}"/>
+                                <ToggleButton Content="Helper" Padding="8,4"
+                                              IsChecked="{Binding HelperEnabled, Mode=OneWay}"
+                                              Command="{Binding ToggleHelperCommand}"/>
+                                <ToggleButton Content="Atacar" Padding="8,4"
+                                              IsChecked="{Binding HelperAttack, Mode=OneWay}"
+                                              Command="{Binding ToggleHelperAttackCommand}"/>
+                                <ToggleButton Content="Pickup" Padding="8,4"
+                                              IsChecked="{Binding HelperPickup, Mode=OneWay}"
+                                              Command="{Binding ToggleHelperPickupCommand}"/>
+                                <ToggleButton Content="Pots" Padding="8,4"
+                                              IsChecked="{Binding HelperPotion, Mode=OneWay}"
+                                              Command="{Binding ToggleHelperPotionCommand}"/>
+                                <ToggleButton Content="Roam" Padding="8,4"
+                                              IsChecked="{Binding HelperRoam, Mode=OneWay}"
+                                              Command="{Binding ToggleHelperRoamCommand}"/>
+                            </StackPanel>
                             <TextBlock Grid.Column="3" 
                                        Text="{Binding MapScale, StringFormat='Scale: {0:F1}'}" 
                                        VerticalAlignment="Center" 
@@ -622,8 +811,54 @@
                         </Grid>
                     </Border>
 
-                    <Border Background="#22000000" 
-                            CornerRadius="8" 
+                    <!-- Legend -->
+                    <Border DockPanel.Dock="Top"
+                            Background="#33000000"
+                            CornerRadius="6"
+                            Padding="8,4"
+                            Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Border Width="10" Height="10" Background="#C83535" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="Paredes" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Border Width="10" Height="10" Background="#D2691E" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="Detectadas (goma)" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="Yellow" VerticalAlignment="Center"/>
+                                <TextBlock Text="You" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="DodgerBlue" VerticalAlignment="Center"/>
+                                <TextBlock Text="Party" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="White" VerticalAlignment="Center"/>
+                                <TextBlock Text="Players" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="OrangeRed" VerticalAlignment="Center"/>
+                                <TextBlock Text="Monsters" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="LightGreen" VerticalAlignment="Center"/>
+                                <TextBlock Text="NPC" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="Gold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Mercader" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="10" Height="10" Fill="Cyan" VerticalAlignment="Center"/>
+                                <TextBlock Text="Items" FontSize="11" Foreground="{StaticResource ThemeLightBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="#22000000"
+                            CornerRadius="8"
                             BoxShadow="inset 0 0 10 #10000000"
                             ClipToBounds="True">
                         <Grid>
@@ -637,132 +872,127 @@
                                 </Border.Background>
                             </Border>
                             
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                <Border BorderBrush="{StaticResource ThemeAccentBrush}" 
-                                        BorderThickness="2" 
-                                        CornerRadius="4"
-                                        ClipToBounds="True">
-                                    <Grid>
-                                        <!-- Map Grid Lines -->
+                            <Grid RowDefinitions="22,*" ColumnDefinitions="34,*" Background="Transparent">
+                                        <!-- Coordinate rulers: X across the top, server Y down the left -->
+                                        <Border Grid.Row="0" Grid.Column="0" Background="#33101018"/>
+                                        <ItemsControl Grid.Row="0" Grid.Column="1"
+                                                      ItemsSource="{Binding MapTopRuler}"
+                                                      Height="22"
+                                                      ClipToBounds="True">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.Styles>
+                                                <Style Selector="ItemsControl > ContentPresenter">
+                                                    <Setter Property="Canvas.Left" Value="{Binding Pixel}"/>
+                                                </Style>
+                                            </ItemsControl.Styles>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" FontSize="8" Foreground="#CCFFD24A" Margin="2,1,0,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl Grid.Row="1" Grid.Column="0"
+                                                      ItemsSource="{Binding MapLeftRuler}"
+                                                      Width="34"
+                                                      ClipToBounds="True">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.Styles>
+                                                <Style Selector="ItemsControl > ContentPresenter">
+                                                    <Setter Property="Canvas.Top" Value="{Binding Pixel}"/>
+                                                </Style>
+                                            </ItemsControl.Styles>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" FontSize="8" Foreground="#CCFFD24A" Margin="2,0,0,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <ScrollViewer Grid.Row="1" Grid.Column="1"
+                                                      x:Name="MapViewport"
+                                                      HorizontalScrollBarVisibility="Auto"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalContentAlignment="Center"
+                                                      VerticalContentAlignment="Center">
+                                            <Border BorderBrush="{StaticResource ThemeAccentBrush}"
+                                                    BorderThickness="2"
+                                                    CornerRadius="4"
+                                                    ClipToBounds="True">
+                                        <Grid x:Name="MapRootGrid"
+                                              PointerPressed="OnMapPointerPressed"
+                                              PointerMoved="OnMapPointerMoved"
+                                              PointerReleased="OnMapPointerReleased"
+                                              Background="Transparent"
+                                              Cursor="Hand">
+                                        <!-- Map Base Image: current map, refreshed on map change -->
+                                        <Image x:Name="MapBaseImage"
+                                               Source="{Binding MapBackground}"
+                                               Width="{Binding MapWidth}"
+                                               Height="{Binding MapHeight}"
+                                               Stretch="Fill"
+                                               Opacity="0.9"
+                                               IsHitTestVisible="False"/>
+
+                                        <!-- Terrain overlay: blocked cells from the .att file -->
+                                        <Image Source="{Binding TerrainOverlay}"
+                                               IsVisible="{Binding ShowWalls}"
+                                               Width="{Binding MapWidth}"
+                                               Height="{Binding MapHeight}"
+                                               Stretch="Fill"
+                                               RenderOptions.BitmapInterpolationMode="None"
+                                               Opacity="0.65"
+                                               IsHitTestVisible="False"/>
+
+                                        <!-- Map Grid Lines: one line per tile -->
                                         <Canvas Width="{Binding MapWidth}"
-                                                Height="{Binding MapHeight}">
-                                            <Canvas.Background>
-                                                <DrawingBrush TileMode="Tile" Stretch="None" DestinationRect="0,0,50,50">
-                                                <DrawingBrush.Drawing>
-                                                    <DrawingGroup>
-
-                                                    <!-- full‑cell transparent background -->
-                                                    <GeometryDrawing Brush="Transparent">
-                                                        <GeometryDrawing.Geometry>
-                                                        <RectangleGeometry Rect="0,0,50,50"/>
-                                                        </GeometryDrawing.Geometry>
-                                                    </GeometryDrawing>
-
-                                                    <!-- accent grid lines -->
-                                                    <GeometryDrawing Brush="Transparent">
-                                                        <GeometryDrawing.Pen>
-                                                        <Pen Brush="{DynamicResource ThemeAccentBrush}" Thickness="0.5"/>
-                                                        </GeometryDrawing.Pen>
-                                                        <GeometryDrawing.Geometry>
-                                                        <GeometryGroup>
-                                                            <LineGeometry StartPoint="0,0" EndPoint="50,0"/>
-                                                            <LineGeometry StartPoint="0,0" EndPoint="0,50"/>
-                                                        </GeometryGroup>
-                                                        </GeometryDrawing.Geometry>
-                                                    </GeometryDrawing>
-
-                                                    </DrawingGroup>
-                                                </DrawingBrush.Drawing>
-                                                </DrawingBrush>
-                                            </Canvas.Background>
-                                        </Canvas>
+                                                Height="{Binding MapHeight}"
+                                                Background="{Binding MapGridBrush}"
+                                                IsHitTestVisible="False"/>
                                         
                                         <!-- Map Base Image -->
                                         <ItemsControl ItemsSource="{Binding MapObjects}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <Canvas Width="{Binding MapWidth}"
-                                                            Height="{Binding MapHeight}"
-                                                            Margin="{Binding CanvasMargin}">
-                                                        <Canvas.Background>
-                                                            <ImageBrush Source="avares://MuOnlineConsole/Assets/Maps/Lorencia.webp" Stretch="Fill" Opacity="0.9"/>
-                                                        </Canvas.Background>
-                                                    </Canvas>
+                                                            Height="{Binding MapHeight}"/>
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
 
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:MapObjectViewModel">
-                                                    <Grid>
-                                                        <!-- Glow effect for objects -->
-                                                        <Ellipse Width="{Binding Size, Converter={x:Static converters:NumberConverters.MultiplyByTwo}}" 
-                                                                 Height="{Binding Size, Converter={x:Static converters:NumberConverters.MultiplyByTwo}}"
-                                                                 Opacity="0.3"
-                                                                 StrokeThickness="0">
-                                                            <Ellipse.Fill>
-                                                                <RadialGradientBrush>
-                                                                    <GradientStop Offset="0" Color="{Binding Color}"/>
-                                                                    <GradientStop Offset="1" Color="#00FFFFFF"/>
-                                                                </RadialGradientBrush>
-                                                            </Ellipse.Fill>
-                                                            <Ellipse.RenderTransform>
-                                                                <TransformGroup>
-                                                                    <TranslateTransform X="{Binding MapX, Converter={x:Static converters:NumberConverters.SubtractOne}}" 
-                                                                                        Y="{Binding MapY, Converter={x:Static converters:NumberConverters.SubtractOne}}"/>
-                                                                    <TransformGroup>
-                                                                        <ScaleTransform ScaleX="1.5" ScaleY="1.5"/>
-                                                                        <TranslateTransform X="{Binding Size, Converter={x:Static converters:NumberConverters.DivideByTwo}}" 
-                                                                                            Y="{Binding Size, Converter={x:Static converters:NumberConverters.DivideByTwo}}"/>
-                                                                    </TransformGroup>
-                                                                </TransformGroup>
-                                                            </Ellipse.RenderTransform>
-                                                        </Ellipse>
-                                                        
-                                                        <!-- Shadow for better visibility -->
-                                                        <Ellipse Width="{Binding Size}" 
-                                                                 Height="{Binding Size}"
-                                                                 Fill="Black" 
-                                                                 Opacity="0.5"
-                                                                 Margin="1.5,1.5,0,0">
-                                                            <Ellipse.RenderTransform>
-                                                                <TranslateTransform X="{Binding MapX}" 
-                                                                                    Y="{Binding MapY}"/>
-                                                            </Ellipse.RenderTransform>
-                                                        </Ellipse>
-                                                        
-                                                        <!-- Main indicator -->
-                                                        <Ellipse Width="{Binding Size}" 
-                                                                 Height="{Binding Size}"
-                                                                 Stroke="White"
-                                                                 StrokeThickness="1.5"
-                                                                 ToolTip.Tip="{Binding ToolTipText}">
-                                                            <Ellipse.Fill>
-                                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                                                    <GradientStop Offset="0" Color="{Binding Color}"/>
-                                                                    <GradientStop Offset="1" Color="#FFFFFF"/>
-                                                                </LinearGradientBrush>
-                                                            </Ellipse.Fill>
-                                                            <Ellipse.Effect>
-                                                                <DropShadowEffect OffsetX="0" OffsetY="0" BlurRadius="10" Color="{Binding Color}" />
-                                                            </Ellipse.Effect>
-                                                            <Ellipse.RenderTransform>
-                                                                <TranslateTransform X="{Binding MapX}" Y="{Binding MapY}"/>
-                                                            </Ellipse.RenderTransform>
-                                                        </Ellipse>
-                                                    </Grid>
+                                                    <!-- One filled cell per object: the legend colors show up as map tiles. -->
+                                                    <Rectangle Width="{Binding CellSize}"
+                                                               Height="{Binding CellSize}"
+                                                               Fill="{Binding Color}"
+                                                               Stroke="{Binding Color}"
+                                                               StrokeThickness="1"
+                                                               Opacity="0.45"
+                                                               ToolTip.Tip="{Binding ToolTipText}">
+                                                        <Rectangle.RenderTransform>
+                                                            <TranslateTransform X="{Binding MapX}" Y="{Binding MapY}"/>
+                                                        </Rectangle.RenderTransform>
+                                                    </Rectangle>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+
+                                        <!-- Anchor layer for the map context menu -->
+                                        <Canvas x:Name="MapMenuAnchorLayer" IsHitTestVisible="False"/>
+                                        </Grid>
+                                            </Border>
+                                        </ScrollViewer>
                                     </Grid>
-                                </Border>
-                            </ScrollViewer>
                         </Grid>
                     </Border>
                 </DockPanel>
             </TabItem>
 
             <!-- Servers Tab with improved styling -->
-            <TabItem>
+            <TabItem IsVisible="{Binding ShowServersTab}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="M4,1H20A1,1 0 0,1 21,2V6A1,1 0 0,1 20,7H4A1,1 0 0,1 3,6V2A1,1 0 0,1 4,1M4,9H20A1,1 0 0,1 21,10V14A1,1 0 0,1 20,15H4A1,1 0 0,1 3,14V10A1,1 0 0,1 4,9M4,17H20A1,1 0 0,1 21,18V22A1,1 0 0,1 20,23H4A1,1 0 0,1 3,22V18A1,1 0 0,1 4,17M9,5H10V3H9V5M9,13H10V11H9V13M9,21H10V19H9V21M5,3V5H7V3H5M5,11V13H7V11H5M5,19V21H7V19H5Z" 
@@ -860,7 +1090,7 @@
             </TabItem>
 
             <!-- Characters Tab with improved styling -->
-            <TabItem>
+            <TabItem IsVisible="{Binding ShowCharactersTab}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" 
@@ -1051,21 +1281,29 @@
 
                             <!-- DODANY NOWY STACKPANEL DLA STATYSTYK NUMERYCZNYCH -->
                             <StackPanel Margin="0,12,0,0" Spacing="4">
-                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,4">
+                                    <TextBlock Grid.Column="0" Text="Level:" FontWeight="Bold" Foreground="{StaticResource ThemeAccentBrush}" Width="80"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CharLevelDisplay}" FontWeight="Bold" Foreground="{StaticResource ThemeAccentBrush}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
                                     <TextBlock Grid.Column="0" Text="Strength:" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}" Width="80"/>
                                     <TextBlock Grid.Column="1" Text="{Binding CharStrength}" Foreground="{StaticResource ThemeLightBrush}"/>
+                                    <Button Grid.Column="2" Content="+" Command="{Binding AddStrengthCommand}" Padding="6,0" MinWidth="24" FontSize="12" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
                                     <TextBlock Grid.Column="0" Text="Agility:" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}" Width="80"/>
                                     <TextBlock Grid.Column="1" Text="{Binding CharAgility}" Foreground="{StaticResource ThemeLightBrush}"/>
+                                    <Button Grid.Column="2" Content="+" Command="{Binding AddAgilityCommand}" Padding="6,0" MinWidth="24" FontSize="12" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
                                     <TextBlock Grid.Column="0" Text="Vitality:" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}" Width="80"/>
                                     <TextBlock Grid.Column="1" Text="{Binding CharVitality}" Foreground="{StaticResource ThemeLightBrush}"/>
+                                    <Button Grid.Column="2" Content="+" Command="{Binding AddVitalityCommand}" Padding="6,0" MinWidth="24" FontSize="12" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
                                     <TextBlock Grid.Column="0" Text="Energy:" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}" Width="80"/>
                                     <TextBlock Grid.Column="1" Text="{Binding CharEnergy}" Foreground="{StaticResource ThemeLightBrush}"/>
+                                    <Button Grid.Column="2" Content="+" Command="{Binding AddEnergyCommand}" Padding="6,0" MinWidth="24" FontSize="12" VerticalAlignment="Center"/>
                                 </Grid>
                                 <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
                                     <TextBlock Grid.Column="0" Text="Command:" FontWeight="SemiBold" Foreground="{StaticResource ThemeLightBrush}" Width="80"/>
@@ -1081,6 +1319,44 @@
                                 </Grid>
                             </StackPanel>
 
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Combat Section -->
+                    <Border Background="#15FFFFFF" 
+                            CornerRadius="6" 
+                            Padding="12" 
+                            BoxShadow="0 2 4 #10000000">
+                        <StackPanel>
+                            <TextBlock Text="Combate" 
+                                       FontWeight="Bold" 
+                                       FontSize="14"
+                                       Foreground="{StaticResource ThemePrimaryBrush}"
+                                       Margin="0,0,0,8"/>
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,2">
+                                <TextBlock Text="Skill:" Foreground="{StaticResource ThemeLightBrush}" Width="80" FontSize="12"/>
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedSkillName}" Foreground="{StaticResource ThemeAccentBrush}" FontSize="12"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,2">
+                                <TextBlock Text="Último:" Foreground="{StaticResource ThemeLightBrush}" Width="80" FontSize="12"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastDamageText}" Foreground="#FFD24A" FontWeight="Bold" FontSize="12"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,2">
+                                <TextBlock Text="Recibido:" Foreground="{StaticResource ThemeLightBrush}" Width="80" FontSize="12"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastReceivedText}" Foreground="#FF7B7B" FontWeight="Bold" FontSize="12"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,2">
+                                <TextBlock Text="Golpes:" Foreground="{StaticResource ThemeLightBrush}" Width="80" FontSize="12"/>
+                                <TextBlock Grid.Column="1" Text="{Binding CombatHits}" Foreground="{StaticResource ThemeLightBrush}" FontSize="12"/>
+                            </Grid>
+                            <TextBlock Text="{Binding CombatStatus}" Foreground="{StaticResource ThemeLightBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,4"/>
+                            <ItemsControl ItemsSource="{Binding CombatLog}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="#99FFFFFF" FontSize="10"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
 
@@ -1104,8 +1380,8 @@
                                     HorizontalAlignment="Stretch"
                                     Margin="0,2"/>
 
-                            <!-- Server List related buttons -->
-                            <StackPanel IsVisible="{Binding CanInteractWithServerList}" Spacing="4">
+                            <!-- Server List related buttons (only when the Servers tab is enabled) -->
+                            <StackPanel IsVisible="{Binding ShowServersTab}" Spacing="4">
                                 <Button Content="Refresh Servers" 
                                         Command="{Binding RefreshServersCommand}"
                                         Theme="{StaticResource GameActionButton}"
@@ -1178,25 +1454,246 @@
             BorderThickness="0,1,0,0"
             Padding="12">
         <Grid ColumnDefinitions="*,Auto">
-            <TextBox Grid.Column="0" 
-                     Text="{Binding InputText}" 
-                     Watermark="Enter command..." 
-                     KeyDown="InputTextBox_KeyDown"
-                     CornerRadius="6"
-                     Height="36"
-                     VerticalContentAlignment="Center"
-                     Padding="12,0"/>
-            
-            <Button Grid.Column="1" 
-                    Content="Send"
-                    Command="{Binding SendInputCommand}" 
-                    CommandParameter="{Binding InputText}"
-                    Theme="{StaticResource GameActionButton}"
-                    Width="100"
-                    Height="36"
-                    Margin="10,0,0,0"/>
+            <StackPanel Grid.ColumnSpan="2" Spacing="6">
+                <!-- Command help -->
+                <Border IsVisible="{Binding ShowHelp}"
+                        Background="#33000000"
+                        CornerRadius="6"
+                        Padding="10">
+                    <TextBlock Text="{Binding CommandsHelp}"
+                               FontFamily="monospace"
+                               FontSize="11"
+                               Foreground="{StaticResource ThemeLightBrush}"/>
+                </Border>
+
+                <!-- Chat input -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding ChatInput}"
+                             Watermark="Escribí un mensaje y Enter... (chat público)"
+                             KeyDown="ChatTextBox_KeyDown"
+                             CornerRadius="6"
+                             Height="34"
+                             VerticalContentAlignment="Center"
+                             Padding="12,0"/>
+                    <Button Grid.Column="1"
+                            Content="Say"
+                            Command="{Binding SendChatCommand}"
+                            Theme="{StaticResource GameActionButton}"
+                            Width="90"
+                            Height="34"
+                            Margin="10,0,0,0"/>
+                </Grid>
+
+                <!-- Command input -->
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBox Grid.Column="0"
+                             x:Name="CommandInput"
+                             Text="{Binding InputText}"
+                             Watermark="Comando... (apretá ? para ver la lista)"
+                             KeyDown="InputTextBox_KeyDown"
+                             CornerRadius="6"
+                             Height="34"
+                             VerticalContentAlignment="Center"
+                             Padding="12,0"/>
+                    <Button Grid.Column="1"
+                            Content="Send"
+                            Command="{Binding SendInputCommand}"
+                            CommandParameter="{Binding InputText}"
+                            Theme="{StaticResource GameActionButton}"
+                            Width="90"
+                            Height="34"
+                            Margin="10,0,0,0"/>
+                    <Button Grid.Column="2"
+                            Content="?"
+                            Command="{Binding ToggleHelpCommand}"
+                            Theme="{StaticResource GameActionButton}"
+                            Width="36"
+                            Height="34"
+                            Margin="8,0,0,0"/>
+                </Grid>
+            </StackPanel>
+            <Canvas x:Name="DragOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False" ZIndex="900"/>
         </Grid>
     </Border>
 </Grid>
+
+    <!-- NPC popup: shop contents / dialog options -->
+    <Border IsVisible="{Binding IsNpcDialogOpen}"
+            ZIndex="1000"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            Width="480" MaxHeight="560"
+            Background="#F2171B22"
+            BorderBrush="{StaticResource ThemePrimaryBrush}"
+            BorderThickness="1" CornerRadius="10"
+            BoxShadow="0 12 40 #A0000000">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Padding="16,12"
+                    Background="#22000000"
+                    BorderBrush="{StaticResource ThemePrimaryBrush}"
+                    BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding NpcDialogTitle}" FontWeight="Bold" FontSize="16"
+                                   Foreground="{StaticResource ThemeLightBrush}"/>
+                        <TextBlock Text="{Binding NpcDialogSubtitle}" FontSize="12"
+                                   Foreground="{StaticResource ThemeAccentBrush}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="✕" Padding="10,4"
+                            Command="{Binding CloseNpcDialogCommand}"
+                            Theme="{StaticResource SecondaryButton}"/>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Padding="14" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding NpcDialogHint}" TextWrapping="Wrap" FontSize="12" Foreground="#BBFFFFFF"/>
+
+                    <!-- Vault contents, shown inside the popup when talking to a vault keeper -->
+                    <StackPanel IsVisible="{Binding IsVaultDialog}" Spacing="6">
+                        <Border Background="#22000000" CornerRadius="6" Padding="8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding CharacterZenLine}" FontSize="12" Foreground="{StaticResource ThemeLightBrush}"/>
+                                <TextBlock Text="{Binding VaultZenLine}" FontSize="12" Foreground="{StaticResource ThemeAccentBrush}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Border>
+                        <LayoutTransformControl HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <LayoutTransformControl.LayoutTransform>
+                                <ScaleTransform ScaleX="0.55" ScaleY="0.55"/>
+                            </LayoutTransformControl.LayoutTransform>
+                            <Border Width="{Binding VaultGridWidth}" Height="{Binding VaultGridHeight}"
+                                    Background="#0AFFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4">
+                                <Canvas x:Name="VaultPopupCanvas"
+                                        Width="{Binding VaultGridWidth}"
+                                        Height="{Binding VaultGridHeight}"
+                                        Background="{Binding InventoryGridBrush}">
+                                    <ItemsControl ItemsSource="{Binding VaultSlots}"
+                                                  Width="{Binding VaultGridWidth}"
+                                                  Height="{Binding VaultGridHeight}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.Styles>
+                                            <Style Selector="ItemsControl > ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                            </Style>
+                                        </ItemsControl.Styles>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:VaultItemViewModel">
+                                                <Border Width="{Binding Width}" Height="{Binding Height}"
+                                                        Margin="2"
+                                                        PointerPressed="OnVaultItemPointerPressed"
+                                                        Background="#332B5270"
+                                                        BorderBrush="#664FA3FF"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        ToolTip.Tip="{Binding ToolTip}">
+                                                    <Grid>
+                                                        <Image Source="{Binding Icon}" Margin="3" Stretch="Uniform" IsHitTestVisible="False" Opacity="0.95"/>
+                                                        <Border VerticalAlignment="Bottom" Background="#B3000000" CornerRadius="0,0,4,4" IsHitTestVisible="False">
+                                                            <TextBlock Text="{Binding Name}" FontSize="8" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ThemeLightBrush}" Margin="2,1"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Canvas>
+                            </Border>
+                        </LayoutTransformControl>
+                        <TextBlock Text="Click en un item para retirarlo. Para guardar, click derecho en el inventario → 'Guardar en el vault'."
+                                   TextWrapping="Wrap" FontSize="11" Foreground="#99FFFFFF"/>
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding NpcDialogOptions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:NpcOptionViewModel">
+                                <Button Content="{Binding Label}"
+                                        Click="OnNpcOptionClick"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="0,2"
+                                        Theme="{StaticResource GameActionButton}"
+                                        Padding="10,6"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Vender (tu inventario)" FontWeight="Bold" FontSize="12"
+                               IsVisible="{Binding ShowNpcSellSection}"
+                               Foreground="{StaticResource ThemeAccentBrush}" Margin="0,6,0,0"/>
+                    <ItemsControl ItemsSource="{Binding NpcSellItems}" IsVisible="{Binding ShowNpcSellSection}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:NpcStoreItemViewModel">
+                                <Border Background="#14FFFFFF" CornerRadius="6" Padding="8" Margin="0,2">
+                                    <Grid ColumnDefinitions="40,*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Slot}" Foreground="#99FFFFFF"
+                                                   FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Spacing="0">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource ThemeLightBrush}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Details}" Foreground="#99FFFFFF" FontSize="10"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Vender" Padding="8,3"
+                                                Click="OnSellItemClick"
+                                                Theme="{StaticResource SecondaryButton}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel IsVisible="{Binding ShowNpcBuySection}" Spacing="4" Margin="0,6,0,0">
+                        <TextBlock Text="Comprar (vendedor)" FontWeight="Bold" FontSize="12"
+                                   Foreground="{StaticResource ThemeAccentBrush}"/>
+                        <TextBlock Text="{Binding CharacterZenLine}" FontSize="12" Foreground="{StaticResource ThemeLightBrush}"/>
+                        <LayoutTransformControl HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <LayoutTransformControl.LayoutTransform>
+                                <ScaleTransform ScaleX="0.55" ScaleY="0.55"/>
+                            </LayoutTransformControl.LayoutTransform>
+                            <Border Width="{Binding StoreGridWidth}" Height="{Binding StoreGridHeight}"
+                                    Background="#0AFFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4">
+                                <Canvas Width="{Binding StoreGridWidth}" Height="{Binding StoreGridHeight}"
+                                        Background="{Binding InventoryGridBrush}">
+                                    <ItemsControl ItemsSource="{Binding NpcDialogItems}"
+                                                  Width="{Binding StoreGridWidth}"
+                                                  Height="{Binding StoreGridHeight}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.Styles>
+                                            <Style Selector="ItemsControl > ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                            </Style>
+                                        </ItemsControl.Styles>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:NpcStoreItemViewModel">
+                                                <Border Width="{Binding Width}" Height="{Binding Height}"
+                                                        Margin="2"
+                                                        PointerPressed="OnStoreItemPointerPressed"
+                                                        Background="#332B5270"
+                                                        BorderBrush="#66FFD24A"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        ToolTip.Tip="{Binding ToolTip}">
+                                                    <Grid>
+                                                        <Image Source="{Binding Icon}" Margin="3" Stretch="Uniform" IsHitTestVisible="False" Opacity="0.95"/>
+                                                        <Border VerticalAlignment="Bottom" Background="#B3000000" CornerRadius="0,0,4,4" IsHitTestVisible="False">
+                                                            <TextBlock Text="{Binding Name}" FontSize="8" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource ThemeLightBrush}" Margin="2,1"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Canvas>
+                            </Border>
+                        </LayoutTransformControl>
+                        <TextBlock Text="Click en un item para comprarlo." FontSize="11" Foreground="#99FFFFFF"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
 </Panel>
 </Window>

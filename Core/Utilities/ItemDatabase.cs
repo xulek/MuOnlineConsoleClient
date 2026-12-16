@@ -528,6 +528,16 @@ namespace MuOnlineConsole.Core.Utilities
             AddItem(14, 49, "Jack O'Lantern Food");
             AddItem(14, 50, "Jack O'Lantern Drink");
             AddItem(14, 85, "Cherry Blossom Wine");
+            AddItem(14, 11, "Box of Luck");
+            AddItem(14, 32, "Pink Chocolate Box");
+            AddItem(14, 33, "Red Chocolate Box");
+            AddItem(14, 34, "Blue Chocolate Box");
+            AddItem(14, 45, "Pumpkin of Luck");
+            AddItem(14, 51, "Christmas Star");
+            AddItem(14, 52, "GM Gift");
+            AddItem(14, 63, "Firecracker");
+            AddItem(14, 84, "Cherry Blossom Box");
+            AddItem(14, 99, "Christmas Firecracker");
             AddItem(14, 86, "Cherry Blossom Rice Cake");
             AddItem(14, 87, "Cherry Blossom Flower Petal");
 

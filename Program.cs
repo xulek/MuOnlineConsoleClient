@@ -1,5 +1,6 @@
 using Avalonia;
 using System;
+using System.IO;
 using System.Text;
 
 namespace MuOnlineConsole
@@ -13,6 +14,11 @@ namespace MuOnlineConsole
         public static void Main(string[] args)
         {
             TrySetConsoleUtf8(); // Nadal może być przydatne dla logów konsolowych
+
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                SafeLog("UNHANDLED", e.ExceptionObject?.ToString());
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+                SafeLog("TASK", e.Exception?.ToString());
 
             try
             {
@@ -29,6 +35,19 @@ namespace MuOnlineConsole
             {
                 Console.WriteLine("Application finished. Press ENTER to exit.");
                 Console.ReadLine(); // Pozostaw konsolę otwartą na koniec
+            }
+        }
+
+        /// <summary>Writes fatal errors to a file so a crash is not silent.</summary>
+        internal static void SafeLog(string kind, string? text)
+        {
+            try
+            {
+                File.AppendAllText("/tmp/mucc_crash.log", $"[{DateTime.Now:HH:mm:ss}] {kind}: {text}{Environment.NewLine}");
+            }
+            catch
+            {
+                // ignore logging failures
             }
         }
 

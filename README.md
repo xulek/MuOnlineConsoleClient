@@ -148,6 +148,9 @@ MuOnlineConsole/
     *   `ClientVersion`, `ClientSerial`: Version string and serial used during login.
     *   `DirectionMap`: Direction remapping (only if your server uses non-standard mappings).
     *   `PacketLogging`: Configure verbosity (e.g., `ShowWeather`, `ShowDamage`).
+    *   `PickupFilter`: Optional list of item names/aliases for automatic pickup (empty means pick up everything).
+    *   `PartyAutoAcceptFrom`: Optional list of player names whose party invitations are auto-accepted (empty accepts all when party auto-accept is on).
+    *   `AutoWhisper`: Optional dictionary of player name → message sent once per 10 minutes when that player enters scope.
 4.  Ensure `appsettings.json` is set to **Copy if newer** or **PreserveNewest** in build properties, or add this to your `.csproj`:
 
     ```xml
@@ -165,6 +168,31 @@ MuOnlineConsole/
     dotnet build
     dotnet run
     ```
+
+### Quick connect to MU Insta
+
+A ready-to-use example for **muinsta.com** is included as `appsettings.muinsta.example.json`
+(Connect Server `muinsta.com:44405`, Game Server `muinsta.com:55901`, Season 6 client
+version `10404` and the direction map used by this server). It contains **no credentials**.
+
+The simplest way to launch against MU Insta:
+
+```bash
+# 1. Creates appsettings.local.json from the MU Insta example (first run only)
+./run-muinsta.sh
+# 2. Edit your account credentials in appsettings.local.json:
+#    MuOnlineSettings.Username  -> your MU Insta account
+#    MuOnlineSettings.Password  -> your MU Insta password
+# 3. Start the client:
+./run-muinsta.sh
+```
+
+`run-muinsta.sh` refuses to start while the placeholder credentials are unchanged and then
+calls `run-local.sh`, which builds Release, copies `appsettings.local.json` over the output
+`appsettings.json` and launches the client. `appsettings.local.json` is ignored by Git, so
+your credentials are never committed. You can add optional settings there too (for example
+`PickupFilter`, `PartyAutoAcceptFrom`, `AutoWhisper` or `Logging.LogLevel.Default`).
+The build also needs the map collision files in `maps/` (not shipped in the repository).
 
 ## Usage
 
@@ -192,6 +220,11 @@ When launched, the application window will appear.
 *   `walk <dir1> [dir2] ...` – Sends directional walk steps (0-7).
 *   `walkto X Y` – Sends a walk sequence toward target position (basic pathfinding, no obstacle avoidance).
 *   `pickup <near | ItemID>` - Picks up the nearest item/zen or item by ID (use Hex or Dec).
+*   `pickupfilter <all|none|aliases...>` - Sets the allowed pickup filter (e.g. `bless,soul,life,chaos`).
+*   `farm` / `stopfarm` - Starts/stops the automatic attack+pickup loop; `nova [holdMs] [targetId]` casts the charged Nova skill.
+*   `teleport <x> <y>` - Uses the Wizard Teleport skill (skill 6) to a walkable coordinate within range.
+*   `guildleave [código|empty]` / `guildkick <player> [código]` - Leaves a guild or kicks a member using the account security code.
+*   `partyaccept [requesterId]` - Accepts a pending party invitation when auto-accept is off or the requester is not in the whitelist.
 *   `servers` / `list` – Displays available servers in the Log tab (redundant with Servers tab).
 *   `connect <id>` – Connects to a selected server ID (redundant with UI selection).
 *   `stats` / `inv` / `skills` - Prints detailed info to the Log tab (redundant with dedicated tabs).
