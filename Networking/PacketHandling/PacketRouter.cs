@@ -37,6 +37,8 @@ namespace MuOnlineConsole.Networking.PacketHandling
         private readonly ChatMessageHandler _chatMessageHandler;
         private readonly ConnectServerHandler _connectServerHandler;
         private readonly MiscGamePacketHandler _miscGamePacketHandler;
+        private readonly TradeHandler _tradeHandler;
+        private readonly PartyHandler _partyHandler;
 
         /// <summary>
         /// Gets the target protocol version for packet handling, set during initialization.
@@ -77,9 +79,11 @@ namespace MuOnlineConsole.Networking.PacketHandling
             _characterDataHandler = new CharacterDataHandler(loggerFactory, characterState, client, targetVersion);
             _inventoryHandler = new InventoryHandler(loggerFactory, characterState, client, targetVersion);
             _scopeHandler = new ScopeHandler(loggerFactory, scopeManager, characterState, client, targetVersion);
-            _chatMessageHandler = new ChatMessageHandler(loggerFactory);
+            _chatMessageHandler = new ChatMessageHandler(loggerFactory, client);
             _connectServerHandler = new ConnectServerHandler(loggerFactory, client);
-            _miscGamePacketHandler = new MiscGamePacketHandler(loggerFactory, client, characterService, targetVersion);
+            _miscGamePacketHandler = new MiscGamePacketHandler(loggerFactory, client, characterService, targetVersion, characterState);
+            _tradeHandler = new TradeHandler(loggerFactory, characterState, client, characterService);
+            _partyHandler = new PartyHandler(loggerFactory, characterState, client, characterService);
 
             RegisterAttributeBasedHandlers(); // Automatically register handlers using attributes
             RegisterConnectServerHandlers(); // Manually register Connect Server handlers
@@ -188,6 +192,8 @@ namespace MuOnlineConsole.Networking.PacketHandling
                 return ExecuteHandler(mainCodeHandler, packet, code, NoSubCode); // Execute the main code handler
             }
 
+            _logger.LogWarning("⚠️ Unhandled packet payload ({Mode}, {Length} bytes): {Data}",
+                _isConnectServerRouting ? "CS" : "GS", packet.Length, Convert.ToHexString(packet.Span));
             LogUnhandled(code, subCode); // Log unhandled packet if no handler is found
             return Task.CompletedTask;
         }
@@ -277,7 +283,9 @@ namespace MuOnlineConsole.Networking.PacketHandling
                 _inventoryHandler,
                 _scopeHandler,
                 _chatMessageHandler,
-                _miscGamePacketHandler
+                _miscGamePacketHandler,
+                _tradeHandler,
+                _partyHandler
                 // ConnectServerHandler is registered manually as it does not use attributes
             };
 

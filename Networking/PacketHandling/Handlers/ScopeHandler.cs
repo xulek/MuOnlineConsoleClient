@@ -77,6 +77,7 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                         _logger.LogDebug("Parsed AddCharacter: ID={MaskedId:X4}, Name={Name}, ParsedPos=({X},{Y})", maskedId, name, x, y);
 
                         _scopeManager.AddOrUpdatePlayerInScope(maskedId, rawId, x, y, name);
+                        _client.NotifyPlayerSeen(name);
                         var playerObj = new PlayerScopeObject(maskedId, rawId, x, y, name);
                         _client.ViewModel.AddOrUpdateMapObject(playerObj);
 
@@ -103,6 +104,7 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                         _logger.LogDebug("Parsed AddCharacter: ID={MaskedId:X4}, Name={Name}, ParsedPos=({X},{Y})", maskedId097, name, x, y);
 
                         _scopeManager.AddOrUpdatePlayerInScope(maskedId097, rawId097, x, y, name);
+                        _client.NotifyPlayerSeen(name);
                         var playerObj = new PlayerScopeObject(maskedId097, rawId097, x, y, name);
                         _client.ViewModel.AddOrUpdateMapObject(playerObj);
 
@@ -128,6 +130,7 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                         _logger.LogDebug("Parsed AddCharacter: ID={MaskedId:X4}, Name={Name}, ParsedPos=({X},{Y})", maskedId075, name, x, y);
 
                         _scopeManager.AddOrUpdatePlayerInScope(maskedId075, rawId075, x, y, name);
+                        _client.NotifyPlayerSeen(name);
                         var playerObj = new PlayerScopeObject(maskedId075, rawId075, x, y, name);
                         _client.ViewModel.AddOrUpdateMapObject(playerObj);
 

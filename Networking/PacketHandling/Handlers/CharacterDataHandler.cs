@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.Network.Packets;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
@@ -23,6 +24,23 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
             _characterState = characterState;
             _client = client;
             _targetVersion = targetVersion;
+        }
+
+        [PacketHandler(0x1C, 0x0F)] // MapChanged
+        public Task HandleMapChangedAsync(Memory<byte> packet)
+        {
+            try
+            {
+                var mapChanged = new MapChanged(packet);
+                _logger.LogInformation("🗺️ MapChanged: map={Map} pos=({X},{Y}) isMapChange={IsMapChange}",
+                    mapChanged.MapNumber, mapChanged.PositionX, mapChanged.PositionY, mapChanged.IsMapChange);
+                _client.HandleMapChanged(mapChanged.MapNumber, mapChanged.PositionX, mapChanged.PositionY, mapChanged.IsMapChange);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "💥 Error processing MapChanged (1C, 0F).");
+            }
+            return Task.CompletedTask;
         }
 
         [PacketHandler(0xF3, 0x03)] // CharacterInformation
@@ -63,14 +81,16 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                     default: _logger.LogWarning("⚠️ Unexpected length ({Length}) or unsupported version ({Version}) for CharacterInformation.", packet.Length, _targetVersion); return Task.CompletedTask;
                 }
 
-                // Determine level based on experience for older versions if needed
-                // Example placeholder: if (_targetVersion <= TargetProtocolVersion.Version097) { level = ExperienceCalculator.GetLevelFromExperience(currentExp); }
+                // The server does not send the level in CharacterInformation; derive it from accumulated experience.
+                level = ExperienceTable.GetLevelFromExperience(currentExp);
+                nextExp = ExperienceTable.GetTotalExperienceForLevel(level + 1);
 
                 _logger.LogInformation("✅ Successfully entered the game world.");
 
                 // Update CharacterState with data FROM THIS PACKET
                 _characterState.UpdatePosition(x, y);
                 _characterState.UpdateMap(mapId); // Update state first
+                _client.PrepareForWorldEntry();
                 _characterState.UpdateLevelAndExperience(level, currentExp, nextExp, levelUpPoints);
                 _characterState.UpdateStats(str, agi, vit, ene, cmd);
                 _characterState.UpdateMaximumHealthShield(maxHp, maxSd);
@@ -116,7 +136,7 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                 }
                 else { _logger.LogWarning("⚠️ Unexpected length ({Length}) for CharacterLevelUpdate packet (F3, 05).", packet.Length); return Task.CompletedTask; }
 
-                _characterState.UpdateLevelAndExperience(newLevel, _characterState.Experience, _characterState.ExperienceForNextLevel, levelUpPoints);
+                _characterState.UpdateLevelAndExperience(newLevel, _characterState.Experience, ExperienceTable.GetTotalExperienceForLevel(newLevel + 1), levelUpPoints);
                 _characterState.UpdateMaximumHealthShield(maxHp, maxSd);
                 _characterState.UpdateMaximumManaAbility(maxMana, maxAg);
 
@@ -136,6 +156,89 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
 
             }
             catch (Exception ex) { _logger.LogError(ex, "💥 Error parsing CharacterLevelUpdate (F3, 05)."); }
+            return Task.CompletedTask;
+        }
+
+        [PacketHandler(0xF3, 0x04)] // RespawnAfterDeath
+        public Task HandleRespawnAsync(Memory<byte> packet)
+        {
+            try
+            {
+                var span = packet.Span;
+                if (span.Length < 20)
+                {
+                    _logger.LogWarning("⚠️ Unexpected length ({Length}) for RespawnAfterDeath.", span.Length);
+                    return Task.CompletedTask;
+                }
+
+                byte x = span[4];
+                byte y = span[5];
+                byte mapNumber = span[6];
+
+                uint hp = 0, mp = 0, sd = 0, ag = 0, money = 0;
+                ulong experience = 0;
+
+                if (span.Length >= 36)
+                {
+                    // Season 6 extended: 4-byte stats.
+                    hp = BinaryPrimitives.ReadUInt32LittleEndian(span[8..]);
+                    mp = BinaryPrimitives.ReadUInt32LittleEndian(span[12..]);
+                    sd = BinaryPrimitives.ReadUInt32LittleEndian(span[16..]);
+                    ag = BinaryPrimitives.ReadUInt32LittleEndian(span[20..]);
+                    experience = BinaryPrimitives.ReadUInt64LittleEndian(span[24..]);
+                    money = BinaryPrimitives.ReadUInt32LittleEndian(span[32..]);
+                }
+                else if (span.Length >= 28)
+                {
+                    // Season 6 standard: 2-byte stats, 8-byte experience.
+                    hp = BinaryPrimitives.ReadUInt16LittleEndian(span[8..]);
+                    mp = BinaryPrimitives.ReadUInt16LittleEndian(span[10..]);
+                    sd = BinaryPrimitives.ReadUInt16LittleEndian(span[12..]);
+                    ag = BinaryPrimitives.ReadUInt16LittleEndian(span[14..]);
+                    experience = BinaryPrimitives.ReadUInt64BigEndian(span[16..]);
+                    money = BinaryPrimitives.ReadUInt32LittleEndian(span[24..]);
+                }
+                else
+                {
+                    // Older variants (0.95/0.75): 2-byte stats, 4-byte experience.
+                    hp = BinaryPrimitives.ReadUInt16LittleEndian(span[8..]);
+                    mp = BinaryPrimitives.ReadUInt16LittleEndian(span[10..]);
+                    if (span.Length >= 22)
+                    {
+                        ag = BinaryPrimitives.ReadUInt16LittleEndian(span[12..]);
+                        experience = BinaryPrimitives.ReadUInt32LittleEndian(span[14..]);
+                        money = BinaryPrimitives.ReadUInt32LittleEndian(span[18..]);
+                    }
+                    else
+                    {
+                        experience = BinaryPrimitives.ReadUInt32LittleEndian(span[12..]);
+                        money = BinaryPrimitives.ReadUInt32LittleEndian(span[16..]);
+                    }
+                }
+
+                _characterState.UpdatePosition(x, y);
+                _characterState.UpdateMap(mapNumber);
+                _characterState.UpdateCurrentHealthShield(hp, sd);
+                _characterState.UpdateCurrentManaAbility(mp, ag);
+                _characterState.UpdateInventoryZen(money);
+
+                if (experience > 0)
+                {
+                    ushort level = ExperienceTable.GetLevelFromExperience(experience);
+                    _characterState.UpdateLevelAndExperience(level, experience, ExperienceTable.GetTotalExperienceForLevel(level + 1), _characterState.LevelUpPoints);
+                }
+
+                _client.SignalMovementHandledIfWalking();
+                _client.UpdateConsoleTitle();
+                _client.ViewModel.UpdateCharacterStateDisplay();
+                _client.ViewModel.UpdateStatsDisplay();
+                _logger.LogInformation("💀 Respawned at {Map} ({X},{Y}) hp={Hp} exp={Exp}.", MapDatabase.GetMapName(mapNumber), x, y, hp, experience);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "💥 Error parsing RespawnAfterDeath (F3, 04).");
+            }
+
             return Task.CompletedTask;
         }
 
@@ -273,6 +376,15 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
                 else { _logger.LogWarning("⚠️ Unexpected length ({Length}) for ExperienceGained packet (16).", packet.Length); return Task.CompletedTask; }
 
                 _characterState.AddExperience(addedExperience);
+
+                // Fallback: if the server does not send a level update packet, derive it from experience.
+                ushort derivedLevel = ExperienceTable.GetLevelFromExperience(_characterState.Experience);
+                if (derivedLevel != _characterState.Level)
+                {
+                    _logger.LogInformation("🎉 Level derived from experience: {Level}.", derivedLevel);
+                    _characterState.UpdateLevelAndExperience(derivedLevel, _characterState.Experience, ExperienceTable.GetTotalExperienceForLevel(derivedLevel + 1), _characterState.LevelUpPoints);
+                }
+
                 _client.UpdateConsoleTitle();
                 _client.ViewModel.UpdateStatsDisplay();
             }

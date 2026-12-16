@@ -113,12 +113,42 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
             return Task.CompletedTask;
         }
 
-        [PacketHandler(0x22, 0x01)] // ItemAddedToInventory (Success case for pickup)
+        [PacketHandler(0x22, PacketRouter.NoSubCode)] // 0x22 multiplexes pickup-added, pickup-failed (len 4) and money update (byte3 FE)
         public Task HandleItemAddedToInventoryAsync(Memory<byte> packet)
         {
             byte headerType = packet.Span[0];
             try
             {
+                // Explicit pickup failure: 4-byte packet, last byte is the fail reason (FF = general).
+                if (packet.Length == 4)
+                {
+                    byte reason = packet.Span[3];
+                    string reasonText = reason switch
+                    {
+                        0xFD => "Item stacked (already have similar).",
+                        0xFE => "Maximum inventory money reached.",
+                        _ => $"Failed to pick up item (reason {reason:X2}).",
+                    };
+                    _logger.LogDebug("❌ Pickup failed: {ReasonText} [{Data}]", reasonText, Convert.ToHexString(packet.Span));
+                    _client.LastPickupSucceeded = false;
+                    _client.PickupHandled = true;
+                    _client.SignalMovementHandledIfWalking();
+                    return Task.CompletedTask;
+                }
+
+                // InventoryMoneyUpdate (C3 08 22 FE ...), sent without a sub-code for this packet.
+                if (packet.Length == 8 && packet.Span[3] == 0xFE)
+                {
+                    var moneyUpdate = new InventoryMoneyUpdate(packet);
+                    _logger.LogInformation("💰 Inventory Money Updated: {Amount} Zen.", moneyUpdate.Money);
+                    _characterState.UpdateInventoryZen(moneyUpdate.Money);
+                    _client.ViewModel.UpdateInventoryDisplay();
+                    _client.ViewModel.UpdateCharacterStateDisplay();
+                    _client.UpdateConsoleTitle();
+                    _client.SignalMovementHandledIfWalking();
+                    return Task.CompletedTask;
+                }
+
                 int minLength = (headerType == 0xC1 || headerType == 0xC3) ? 4 : 5;
                 if (packet.Length < minLength + 1) { _logger.LogWarning("⚠️ Received ItemAddedToInventory packet (0x22) too short. Length: {Length}. Packet: {PacketData}", packet.Length, Convert.ToHexString(packet.Span)); _client.LastPickupSucceeded = false; _client.PickupHandled = true; _client.SignalMovementHandledIfWalking(); return Task.CompletedTask; }
 
@@ -141,31 +171,6 @@ namespace MuOnlineConsole.Networking.PacketHandling.Handlers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "💥 Error processing ItemAddedToInventory (0x22). Packet Type: {HeaderType:X2}, Data: {PacketData}", headerType, Convert.ToHexString(packet.Span));
-                _client.LastPickupSucceeded = false; _client.PickupHandled = true; _client.SignalMovementHandledIfWalking();
-            }
-            return Task.CompletedTask;
-        }
-
-        [PacketHandler(0x22, 0xFF)] // ItemPickupFailed (Explicit failure case)
-        public Task HandleItemPickupFailedSubCodeAsync(Memory<byte> packet)
-        {
-            try
-            {
-                if (packet.Length < ItemPickUpRequestFailed.Length) { _logger.LogWarning("⚠️ Received ItemPickupFailed packet (0x22, FF) with unexpected length {Length}.", packet.Length); return Task.CompletedTask; }
-                var response = new ItemPickUpRequestFailed(packet);
-                // More descriptive player-facing reason
-                string reasonText = response.FailReason switch
-                {
-                    ItemPickUpRequestFailed.ItemPickUpFailReason.General => "Failed to pick up item.",
-                    ItemPickUpRequestFailed.ItemPickUpFailReason.ItemStacked => "Item stacked (already have similar).", // Clarify stacking
-                    _ => $"Failed to pick up item (Reason Code: {response.FailReason})." // Fallback
-                };
-                _logger.LogWarning("❌ {ReasonText}", reasonText);
-                _client.LastPickupSucceeded = false; _client.PickupHandled = true; _client.SignalMovementHandledIfWalking();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "💥 Error parsing ItemPickupFailed (22, FF). Packet: {PacketData}", Convert.ToHexString(packet.Span));
                 _client.LastPickupSucceeded = false; _client.PickupHandled = true; _client.SignalMovementHandledIfWalking();
             }
             return Task.CompletedTask;

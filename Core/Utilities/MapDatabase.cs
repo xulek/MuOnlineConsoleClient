@@ -21,11 +21,9 @@ namespace MuOnlineConsole.Core.Utilities
                 { 6, "Arena" }, // Also known as Stadium
                 { 7, "Atlans" },
                 { 8, "Tarkan" },
-                { 9, "Devil Square" }, // Discriminator distinguishes levels 1-4
+                { 9, "Devil Square" },
                 { 10, "Icarus" },
-                // Add more maps here if needed based on server version
-                // { 11, "Blood Castle 1" }, // Example
-                // { 32, "Devil Square" }, // Example for DS 5-7 map number if different
+                { 51, "Elbeland" },
             };
         }
 
@@ -36,14 +34,6 @@ namespace MuOnlineConsole.Core.Utilities
         /// <returns>The name of the map, or a default string if not found.</returns>
         public static string GetMapName(ushort mapId)
         {
-            // Special handling for Devil Square maps with discriminator
-            if (mapId == 9)
-            {
-                // We don't have the discriminator here easily, so return generic name
-                return "Devil Square";
-                // If you could pass discriminator: return $"Devil Square {discriminator}";
-            }
-
             return MapNames.TryGetValue(mapId, out var name) ? name : $"Unknown Map ({mapId})";
         }
     }
